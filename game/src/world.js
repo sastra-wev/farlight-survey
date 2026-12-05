@@ -97,6 +97,7 @@ export function createWorld(seed = 1) {
     log: [],
     scanTarget: null, // { kind: 'planet'|'anomaly', index } while a scan is running
     scanProgress: 0,
+    toast: null, // { text, until } — the discovery banner, shown briefly after a scan
     navTarget: null, // { kind, index } set by clicking a body on the map
     docked: true,
     lastHitAt: -10, // seconds: asteroid bumps only hurt once per cooldown
@@ -159,6 +160,10 @@ function finishScan(state) {
   state.scanTarget = null;
   state.scanProgress = 0;
   state.surveyedCount = surveyedTotal(state);
+  const foundName = target.kind === 'planet'
+    ? state.planets[target.index].name
+    : state.anomalies[target.index].name;
+  state.toast = { text: `DISCOVERY — ${foundName} surveyed!`, until: state.time + 3 };
   state.score = state.ship.credits + state.ship.data * 2 + state.surveyedCount * 50 + state.ship.ore;
   if (state.surveyedCount >= state.surveyTotal && !state.over) {
     state.over = true;
@@ -196,7 +201,8 @@ export function stepWorld(state, input, dt) {
   const station = stationPosition(state.time);
   const dockDistance = distance(ship.x, ship.y, station.x, station.y);
 
-  // Docking: near the station the ship refuels and its data is sold for credits.
+  // Docking: near the station the ship refuels, its hull is patched, and its data is
+  // sold for credits.
   if (dockDistance < STATION.dockRange) {
     if (!state.docked) {
       state.docked = true;
@@ -204,6 +210,10 @@ export function stepWorld(state, input, dt) {
       logDiscovery(state, 'Docked at Farlight Station — refuelling.');
     }
     ship.fuel = Math.min(SHIP.fuelMax, ship.fuel + STATION.refuelPerSecond * dt);
+    if (ship.hull < SHIP.hullMax) {
+      ship.hull = Math.min(SHIP.hullMax, ship.hull + 12 * dt);
+      if (ship.hull >= SHIP.hullMax) logDiscovery(state, 'Hull repairs complete at Farlight Station.');
+    }
     if (ship.data > 0) {
       const sold = ship.data;
       ship.credits += sold * STATION.creditPerData;

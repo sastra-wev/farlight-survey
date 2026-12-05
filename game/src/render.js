@@ -383,6 +383,24 @@ function drawNavLine(ctx, state, camera) {
   ctx.fill();
 }
 
+/** The discovery banner, shown briefly under the HUD after a scan completes. */
+function drawToast(ctx, state) {
+  if (!state.toast || state.time >= state.toast.until) return;
+  const text = state.toast.text;
+  ctx.font = `700 15px ${FONT}`;
+  const w = ctx.measureText(text).width + 36;
+  const x = (VIEW.width - w) / 2;
+  const y = 72;
+  ctx.fillStyle = 'rgba(10, 26, 18, 0.92)';
+  ctx.fillRect(x, y, w, 34);
+  ctx.strokeStyle = PALETTE.data;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, y + 0.5, w, 34);
+  ctx.fillStyle = PALETTE.data;
+  ctx.textAlign = 'center';
+  ctx.fillText(text, VIEW.width / 2, y + 22);
+}
+
 /** Top bar: title, sol clock, objective, fuel bar and resource figures. */
 function drawHud(ctx, state) {
   const ship = state.ship;
@@ -584,6 +602,7 @@ export function render(ctx, state, screen, paused) {
   drawScanRing(ctx, state, camera);
   if (screen !== 'title') {
     drawHud(ctx, state);
+    drawToast(ctx, state);
     drawLog(ctx, state);
     drawMinimap(ctx, state);
   }
